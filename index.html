@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI適性診断 ｜ あなたはAIに“使われる側”か“使いこなす側”か</title>
+<style>
+  :root{--navy:#1F365C;--navy2:#27406b;--gold:#D4A839;--teal:#16A085;--red:#C0392B;--orange:#E67E22;
+        --ink:#222A38;--gray:#6B7280;--line:#E2E7EF;--bg:#F4F6F9;--green:#1f8a5b;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;color:var(--ink);
+       background:linear-gradient(160deg,#162a4a,#1F365C 40%,#27406b);min-height:100vh;line-height:1.7;}
+  .wrap{max-width:720px;margin:0 auto;padding:24px 16px 60px;}
+  .card{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden;}
+  /* ---- intro ---- */
+  .hero{padding:40px 30px 34px;background:radial-gradient(120% 120% at 0% 0%,#27406b,#1F365C);color:#fff;}
+  .badge{display:inline-block;background:var(--gold);color:#1F365C;font-weight:800;font-size:12px;
+         padding:5px 13px;border-radius:20px;letter-spacing:.04em;margin-bottom:16px;}
+  .hero h1{font-size:27px;line-height:1.4;margin-bottom:12px;}
+  .hero h1 .hl{color:var(--gold);}
+  .hero p{color:#c8d2e4;font-size:14.5px;}
+  .body{padding:28px 30px 34px;}
+  .lead-points{list-style:none;margin:6px 0 22px;}
+  .lead-points li{padding:9px 0 9px 30px;position:relative;font-size:14.5px;border-bottom:1px dashed var(--line);}
+  .lead-points li:before{content:"✓";position:absolute;left:0;top:8px;color:var(--teal);font-weight:900;}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--gray);font-size:12.5px;margin-bottom:22px;}
+  .btn{display:block;width:100%;border:none;cursor:pointer;border-radius:12px;font-weight:800;
+       font-size:17px;padding:17px;transition:.15s;font-family:inherit;}
+  .btn-primary{background:linear-gradient(135deg,#E0B544,#D4A839);color:#1F365C;box-shadow:0 8px 20px rgba(212,168,57,.45);}
+  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-ghost{background:#fff;border:2px solid var(--navy);color:var(--navy);}
+  .note{font-size:11.5px;color:var(--gray);text-align:center;margin-top:12px;}
+  /* ---- quiz ---- */
+  .qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .qhead .axis{font-size:12px;font-weight:800;color:#fff;padding:3px 11px;border-radius:14px;}
+  .qhead .count{font-size:13px;color:var(--gray);font-weight:700;}
+  .pbar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0 24px;}
+  .pbar > div{height:100%;background:linear-gradient(90deg,var(--gold),var(--teal));width:0;transition:.3s;}
+  .qtext{font-size:20px;font-weight:800;line-height:1.5;min-height:84px;margin-bottom:20px;}
+  .opts{display:flex;flex-direction:column;gap:11px;}
+  .opt{border:2px solid var(--line);border-radius:12px;padding:15px 16px;cursor:pointer;font-size:15.5px;
+       font-weight:700;transition:.12s;display:flex;align-items:center;gap:12px;}
+  .opt:hover{border-color:var(--gold);background:#fffdf5;transform:translateX(3px);}
+  .opt .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--gray);flex:none;}
+  .opt[data-v="4"] .dot{border-color:var(--green);}
+  .opt[data-v="1"] .dot{border-color:var(--red);}
+  .back{margin-top:18px;text-align:center;}
+  .back button{background:none;border:none;color:var(--gray);cursor:pointer;font-size:13px;text-decoration:underline;font-family:inherit;}
+  /* ---- result ---- */
+  .rtype{text-align:center;padding:6px 0 4px;}
+  .rtype .tag{display:inline-block;color:#fff;font-weight:800;font-size:13px;padding:6px 16px;border-radius:20px;margin-bottom:14px;}
+  .rtype h2{font-size:30px;line-height:1.3;}
+  .rtype .sub{color:var(--gray);font-size:14px;margin-top:6px;}
+  .score-ring{display:flex;align-items:center;justify-content:center;gap:24px;margin:24px 0;flex-wrap:wrap;}
+  .ring{position:relative;width:150px;height:150px;}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring .num b{font-size:40px;color:var(--navy);line-height:1;}
+  .ring .num span{font-size:12px;color:var(--gray);}
+  .radar{flex:none;}
+  .sg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 22px;}
+  .sg .box{border-radius:12px;padding:14px 16px;}
+  .sg .s{background:#e7f6ef;border:1px solid #bfe6d3;}
+  .sg .g{background:#fdeee3;border:1px solid #f6d4ba;}
+  .sg .box h4{font-size:12px;margin-bottom:5px;}
+  .sg .box .v{font-size:16px;font-weight:800;}
+  .sg .s h4{color:var(--green);} .sg .g h4{color:var(--orange);}
+  .desc{background:var(--bg);border-radius:12px;padding:18px 18px;font-size:14.5px;margin-bottom:18px;}
+  .desc .q{border-left:4px solid var(--gold);padding:6px 0 6px 12px;color:var(--navy);font-weight:700;margin:12px 0;font-size:14px;}
+  .actions{margin-bottom:24px;}
+  .actions h4{font-size:14px;color:var(--navy);margin-bottom:8px;}
+  .actions ul{padding-left:20px;}
+  .actions li{margin:6px 0;font-size:14px;}
+  .cta{background:linear-gradient(135deg,#27406b,#1F365C);border-radius:16px;padding:26px 24px;color:#fff;text-align:center;}
+  .cta h3{font-size:20px;margin-bottom:8px;}
+  .cta p{color:#c8d2e4;font-size:13.5px;margin-bottom:18px;}
+  .form{display:flex;flex-direction:column;gap:10px;text-align:left;}
+  .form input{border:none;border-radius:10px;padding:13px 14px;font-size:15px;font-family:inherit;}
+  .form label{font-size:12px;color:#aeb8cc;margin-bottom:-4px;}
+  .axes-bars{margin:10px 0 22px;}
+  .axes-bars .row{display:flex;align-items:center;gap:10px;margin:7px 0;}
+  .axes-bars .lab{width:150px;font-size:12.5px;font-weight:700;text-align:right;color:var(--ink);flex:none;}
+  .axes-bars .track{flex:1;height:14px;background:var(--line);border-radius:8px;overflow:hidden;}
+  .axes-bars .fill{height:100%;border-radius:8px;}
+  .axes-bars .pc{width:42px;font-size:12px;font-weight:800;color:var(--navy);}
+  .foot{text-align:center;color:#aeb8cc;font-size:11.5px;margin-top:24px;}
+  .hidden{display:none;}
+  @media(max-width:480px){.hero h1{font-size:22px;}.qtext{font-size:18px;}.sg{grid-template-columns:1fr;}.axes-bars .lab{width:110px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== INTRO ===== -->
+  <div class="card" id="intro">
+    <div class="hero">
+      <span class="badge">所要3分・無料・登録不要</span>
+      <h1>AI適性診断<br><span class="hl">あなたはAIに“使われる側”か、“使いこなす側”か。</span></h1>
+      <p>社員より「AI社員」が多い会社が現実になりました。ほぼ全業務をAI化した先進企業で“生き残る人材”には、6つの共通点があります。18の質問であなたの適性を可視化します。</p>
+    </div>
+    <div class="body">
+      <ul class="lead-points">
+        <li>AIフル活用企業の実例から抽出した<b>6つの適性軸</b>であなたを採点</li>
+        <li>あなたの<b>強み軸／伸びしろ軸</b>と、5タイプのうちどれかを判定</li>
+        <li>タイプ別の<b>今すぐやるべき行動</b>を提示</li>
+      </ul>
+      <div class="meta">
+        <span>📋 全18問</span><span>⏱ 約3分</span><span>🆓 完全無料</span><span>🏢 提供：FutureBright株式会社</span>
+      </div>
+      <button class="btn btn-primary" onclick="start()">診断をはじめる →</button>
+      <p class="note">※本診断は、AIを積極活用する企業の働き方の知見をもとに FutureBright株式会社 が作成した簡易セルフチェックです。<br>
+      ※ご回答内容は、診断結果の表示とサービスの向上・改善のために利用します。</p>
+    </div>
+  </div>
+
+  <!-- ===== QUIZ ===== -->
+  <div class="card hidden" id="quiz">
+    <div class="body">
+      <div class="qhead">
+        <span class="axis" id="qaxis"></span>
+        <span class="count"><b id="qnum">1</b> / 18</span>
+      </div>
+      <div class="pbar"><div id="pfill"></div></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts">
+        <div class="opt" data-v="4" onclick="answer(4)"><span class="dot"></span>とても当てはまる</div>
+        <div class="opt" data-v="3" onclick="answer(3)"><span class="dot"></span>やや当てはまる</div>
+        <div class="opt" data-v="2" onclick="answer(2)"><span class="dot"></span>あまり当てはまらない</div>
+        <div class="opt" data-v="1" onclick="answer(1)"><span class="dot"></span>まったく当てはまらない</div>
+      </div>
+      <div class="back"><button onclick="prev()" id="backbtn" style="visibility:hidden">← 前の質問に戻る</button></div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT ===== -->
+  <div class="card hidden" id="result">
+    <div class="body">
+      <div class="rtype">
+        <span class="tag" id="rtag"></span>
+        <h2 id="rtitle"></h2>
+        <div class="sub" id="rsub"></div>
+      </div>
+      <div class="score-ring">
+        <div class="ring">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="64" fill="none" stroke="#E2E7EF" stroke-width="14"/>
+            <circle id="ringfg" cx="75" cy="75" r="64" fill="none" stroke="#D4A839" stroke-width="14"
+                    stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="402" stroke-dashoffset="402"/>
+          </svg>
+          <div class="num"><b id="rpct">0</b><span>AI適性スコア</span></div>
+        </div>
+        <svg class="radar" id="radar" width="220" height="200" viewBox="0 0 220 200"></svg>
+      </div>
+
+      <div class="axes-bars" id="axesbars"></div>
+
+      <div class="sg">
+        <div class="box s"><h4>💪 あなたの強み軸</h4><div class="v" id="strength"></div></div>
+        <div class="box g"><h4>🌱 伸びしろ軸</h4><div class="v" id="growth"></div></div>
+      </div>
+
+      <div class="desc" id="rdesc"></div>
+      <div class="actions" id="ractions"></div>
+
+      <div class="cta">
+        <h3>あなたの<span id="cta_type"></span>専用ロードマップをLINEで受け取る</h3>
+        <p>診断結果をもとに、強み軸を活かし伸びしろ軸を埋める個別フィードバックと、貴社のAI化ステップを<b>LINEで無料配信</b>します。タイプに合わせた内容が自動で届きます。</p>
+        <a id="line_cta" class="btn" style="background:#06C755;color:#fff;text-decoration:none;display:block" href="#" target="_blank" rel="noopener">＋ LINEで詳しい結果を受け取る</a>
+        <p class="note" style="color:#aeb8cc">タップするとLINEが開き、あなたのタイプに合わせたフィードバックが届きます。</p>
+        <details style="margin-top:10px;color:#aeb8cc;font-size:12px">
+          <summary style="cursor:pointer">メールで受け取りたい方はこちら</summary>
+          <div class="form" style="margin-top:10px">
+            <input id="f_name" placeholder="お名前">
+            <input id="f_company" placeholder="会社名・部署（任意）">
+            <input id="f_email" type="email" placeholder="メールアドレス">
+            <button class="btn btn-primary" style="margin-top:6px" onclick="sendLead()">メールで申し込む →</button>
+            <p class="note" style="color:#aeb8cc;margin-top:6px">ご入力いただいた情報は、フィードバックのご連絡に利用します。取り扱いの詳細は<a href="privacy.html" style="color:#aeb8cc;text-decoration:underline" target="_blank">プライバシーポリシー</a>をご覧ください。</p>
+          </div>
+        </details>
+      </div>
+
+      <div style="margin-top:16px">
+        <button class="btn btn-ghost" onclick="location.reload()">もう一度診断する</button>
+      </div>
+      <div class="foot">FutureBright株式会社 ／ AI活用・自動化・人材育成支援<br>https://futurebright.co.jp/</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   ★エルメ連携設定★ — タイプ別の「アクション付きURL」をここに貼る
+   エルメ管理画面で 5本（A〜E）の流入アクションURLを発行し、下記を差し替える。
+   各URLにタグ付与＋タイプ別ステップ配信を紐付けておくこと。
+   未設定（# のまま）の場合は、共通の友だち追加URLに自動フォールバック。
+   ============================================================ */
+const ELME_URLS={
+  A:"#", // TYPE A オーケストレーター型 → 例: https://line.me/...（エルメ流入URL）
+  B:"#", // TYPE B 適用ドライバー型
+  C:"#", // TYPE C トランジション型
+  D:"#", // TYPE D ポテンシャル型
+  E:"#"  // TYPE E 現状維持リスク型
+};
+const ELME_FALLBACK="#"; // 共通の公式LINE友だち追加URL（タイプ別が未設定のとき使用）
+
+/* ============================================================
+   ★データ収集設定★ — 診断結果を自社DB（Googleスプレッドシート）に蓄積
+   Google Apps Script を「ウェブアプリ」としてデプロイし、そのURLを貼る。
+   （手順は別紙「データ収集セットアップ手順」参照）
+   未設定（# のまま）なら送信はスキップ。
+   ============================================================ */
+const SAVE_ENDPOINT="#"; // 例: https://script.google.com/macros/s/AKfy.../exec
+
+// セッションID（同一回答者の complete と lead を突合するためのキー）
+const SID=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+"-"+Math.random().toString(36).slice(2));
+function saveRecord(event,extra){
+  if(!SAVE_ENDPOINT||SAVE_ENDPOINT==="#")return;
+  const d=window._diag||{};
+  const payload=Object.assign({
+    event:event, sid:SID, ts:new Date().toISOString(),
+    type:d.type||"", pct:d.pct||"", axes:d.axpct||{}, answers:ans.slice(),
+    ref:document.referrer||"", ua:navigator.userAgent||""
+  }, extra||{});
+  try{ fetch(SAVE_ENDPOINT,{method:"POST",mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}); }catch(e){}
+}
+
+const AXES=[
+ {key:"adapt", name:"適用力・学習力", color:"#16A085"},
+ {key:"selfd", name:"自己代替志向",   color:"#2980B9"},
+ {key:"curio", name:"好奇心・挑戦",   color:"#E67E22"},
+ {key:"orch",  name:"AIマネジメント", color:"#8E44AD"},
+ {key:"deci",  name:"意思決定・0→1",  color:"#C0392B"},
+ {key:"front", name:"対人・フロント力",color:"#D4A839"},
+];
+const Q=[
+ ["adapt","新しいツールやアプリは、説明書を読み込むより先に触って覚える方だ"],
+ ["selfd","自分の定型業務を「丸ごと何かに任せられないか」とよく考える"],
+ ["curio","前例のない新しいテーマに取り組むのはワクワクする"],
+ ["orch","複数の作業を同時並行で回すのは苦にならない"],
+ ["deci","「何をやるべきか」を自分で決めて動くことが多い"],
+ ["front","相手がまだ言葉にできていない課題を、対話で引き出すのが得意だ"],
+ ["adapt","仕事で使えそうな新サービスを見つけたら、すぐ自分の業務で試す"],
+ ["selfd","自分の仕事が自動化されることに、抵抗より「楽になる」と感じる"],
+ ["curio","「とりあえずやってみる」で動き出すことが多い"],
+ ["orch","人やツールに任せた仕事の最終チェック・品質確認は得意だ"],
+ ["deci","答えのない問いにも、自分なりの仮説を立てて進められる"],
+ ["front","初対面の相手ともすぐ打ち解けて話せる"],
+ ["adapt","やったことのない作業も「調べながらやればできる」と思える"],
+ ["selfd","「この作業はもう自分がやらなくていいかも」と手放した経験がある"],
+ ["curio","仕事の進め方を、よりよい方法へ頻繁に変えている"],
+ ["orch","細かい手順より「何をどう任せ、どう確認するか」の設計を考えるのが好きだ"],
+ ["deci","人と会って一次情報を取りに行くことを大事にしている"],
+ ["front","資料より「人と話して決める」場面で力を発揮する"],
+];
+let cur=0; const ans=new Array(Q.length).fill(0);
+
+function start(){document.getElementById('intro').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');render();window.scrollTo(0,0);}
+function render(){
+  const [ax,txt]=Q[cur]; const a=AXES.find(x=>x.key===ax);
+  const e=document.getElementById('qaxis'); e.textContent=a.name; e.style.background=a.color;
+  document.getElementById('qtext').textContent=txt;
+  document.getElementById('qnum').textContent=cur+1;
+  document.getElementById('pfill').style.width=((cur)/Q.length*100)+'%';
+  document.getElementById('backbtn').style.visibility=cur>0?'visible':'hidden';
+  document.querySelectorAll('.opt').forEach(o=>{o.style.outline=(+o.dataset.v===ans[cur])?'3px solid '+a.color:'none';});
+}
+function answer(v){ans[cur]=v; if(cur<Q.length-1){cur++;render();}else{finish();}}
+function prev(){if(cur>0){cur--;render();}}
+
+function finish(){
+  document.getElementById('pfill').style.width='100%';
+  // axis scores
+  const sums={},cnts={}; AXES.forEach(a=>{sums[a.key]=0;cnts[a.key]=0;});
+  Q.forEach((q,i)=>{sums[q[0]]+=ans[i];cnts[q[0]]++;});
+  const axpct={}; AXES.forEach(a=>{axpct[a.key]=Math.round((sums[a.key]/(cnts[a.key]*4))*100);});
+  const total=ans.reduce((a,b)=>a+b,0); const pct=Math.round(total/(Q.length*4)*100);
+
+  // type
+  const T=getType(pct);
+  document.getElementById('rtag').textContent="TYPE "+T.id+" / 適性"+T.band;
+  document.getElementById('rtag').style.background=T.color;
+  document.getElementById('rtitle').textContent=T.title;
+  document.getElementById('rsub').textContent=T.sub;
+  // ring
+  document.getElementById('rpct').textContent=pct;
+  const circ=402, off=circ-(circ*pct/100);
+  setTimeout(()=>{document.getElementById('ringfg').style.transition='stroke-dashoffset 1s ease';
+    document.getElementById('ringfg').setAttribute('stroke-dashoffset',off);
+    document.getElementById('ringfg').setAttribute('stroke',T.color);},80);
+  // radar + bars
+  drawRadar(axpct,T.color); drawBars(axpct);
+  // strength / growth
+  let mx=-1,mn=101,sa,ga;
+  AXES.forEach(a=>{if(axpct[a.key]>mx){mx=axpct[a.key];sa=a;}if(axpct[a.key]<mn){mn=axpct[a.key];ga=a;}});
+  document.getElementById('strength').textContent=sa.name+"（"+mx+"%）";
+  document.getElementById('growth').textContent=ga.name+"（"+mn+"%）";
+  // desc & actions
+  document.getElementById('rdesc').innerHTML=T.desc;
+  document.getElementById('ractions').innerHTML="<h4>▶ あなたが今すぐやるべき3つ</h4><ul>"+T.acts.map(a=>"<li>"+a+"</li>").join("")+"</ul>";
+  // LINE(エルメ)CTA — タイプ別URLを差し込み
+  const url=(ELME_URLS[T.id]&&ELME_URLS[T.id]!=="#")?ELME_URLS[T.id]:ELME_FALLBACK;
+  const lc=document.getElementById('line_cta'); lc.setAttribute('href',url);
+  if(url==="#"){lc.addEventListener('click',e=>{e.preventDefault();alert('（設定中）エルメの流入URLを設定すると、ここからLINEで結果が届きます。');},{once:true});}
+  document.getElementById('cta_type').textContent="「"+T.title+"」";
+  // stash for lead
+  window._diag={type:T.id+" "+T.title,pct,axpct};
+  // ★自社DBへ完了データを記録（匿名・全員分）
+  saveRecord('complete');
+  lc.addEventListener('click',()=>saveRecord('line_click'));
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');window.scrollTo(0,0);
+}
+
+function getType(p){
+ if(p>=85)return{id:"A",band:"S",color:"#16A085",title:"AIオーケストレーター型",
+   sub:"AIを部下のように束ねて成果を出す、最先端で即戦力のタイプ。",
+   desc:`<b>すでに“AIを使いこなす側”の素質が揃っています。</b>新しいツールを自分で習得し、自分の仕事すら手放してAIに任せ、複数のAIを並行で動かしながら最終品質を握る——これはAIフル活用企業で最も価値が高い動き方です。
+   <div class="q">「自分を首にしていこう。自分がやった仕事はAIに任せ、新しいことに挑戦する」——AIフル活用企業の経営者</div>
+   あとは“担う領域”を広げるだけ。あなた自身が組織のAI化を牽引できる立ち位置です。`,
+   acts:["自分の主要業務を1つ選び、丸ごとAIに委ねる仕組みを今週つくる","チームの誰か1人に、あなたのAI活用法を再現させる（横展開）","空いた時間を“新規事業・一次情報収集”という人間にしかできない領域へ"]};
+ if(p>=72)return{id:"B",band:"A",color:"#2980B9",title:"適用ドライバー型",
+   sub:"高い適性あり。あと一歩で“先導する側”に回れます。",
+   desc:`<b>AI時代に強いタイプです。</b>新しいものを取り入れる柔軟さと、変化を前向きに捉える姿勢が揃っています。伸びしろは「任せ切る／同時並行で回す」の徹底。手元に作業を残しすぎず、“設計と確認”に軸足を移すと一段上がります。
+   <div class="q">「素直に適用できる人じゃないと生き残れない。適用力こそが大事」——AIフル活用企業の社員</div>`,
+   acts:["“自分でやった方が早い”作業をあえてAIに渡し、確認役に回る","複数タスクを同時に走らせる練習をする（マルチ並行）","週1で新ツールを1つ試す習慣をつくる"]};
+ if(p>=60)return{id:"C",band:"B",color:"#E67E22",title:"トランジション（移行）型",
+   sub:"適性は十分。鍵は“習慣化”です。",
+   desc:`<b>意識と行動の途中段階にいます。</b>必要性は分かっていて部分的に使えていますが、まだ「たまに使う」状態。AIフル活用企業では「使わないと置いていかれる」と感じ、強制的に毎日使う環境を作った人が伸びています。日常業務への“常用化”が分岐点です。
+   <div class="q">「使わないと置いていかれる感覚が強まり、強制で毎日使うようにした」——AIフル活用企業の社員</div>`,
+   acts:["毎日必ずAIを使う業務を1つ固定する（日次ルーティン化）","“調べる・聞く”前にまずAIに投げる癖をつける","強み軸を起点に、最も苦手な軸の小さな一歩を決める"]};
+ if(p>=48)return{id:"D",band:"C",color:"#D4A839",title:"ポテンシャル型",
+   sub:"伸びる余地は大。まず“触れる量”を増やしましょう。",
+   desc:`<b>関心はあるが、行動が追いついていない段階です。</b>「難しそう」「自分には」という心理的ハードルが、適用のブレーキになっている可能性があります。スキルの差はAIがかなり埋めてくれる時代。必要なのは才能より“素直に試す回数”です。
+   <div class="q">「頭がいいだけならAIでいい。それより適用力（素直に試す力）の方が大事」——AIフル活用企業の経営者</div>`,
+   acts:["“完璧に理解してから”をやめ、まず触る回数を増やす","身近な面倒作業を1つ、AIに丸投げして成功体験を作る","AI活用が進んだ人の働き方を1人観察してマネる"]};
+ return{id:"E",band:"D",color:"#C0392B",title:"現状維持リスク型",
+   sub:"今が分岐点。リスキリングの一歩を踏み出すタイミングです。",
+   desc:`<b>変化への抵抗が、これからの数年で大きなリスクになりかねません。</b>AIフル活用企業では「まだAIじゃ無理でしょ」と捉えた人から順に役割を失っていきました。逆に言えば、今ここで“恐怖”を“面白い”に変換できれば、巻き返しは十分可能です。最初の一歩を、伴走付きで踏み出すのが近道です。
+   <div class="q">「これを“恐怖”と捉えるか“楽しい”と捉えるか。やめていったのは『まだ無理でしょ』と思った人」——AIフル活用企業</div>`,
+   acts:["「AIに任せたら楽になった」を1回だけ体験してみる","学ぶ仲間・伴走者を見つける（独学より継続しやすい）","“奪われる”ではなく“空いた時間で何をするか”に発想を切替える"]};
+}
+
+function drawBars(ax){
+  const el=document.getElementById('axesbars'); el.innerHTML="";
+  AXES.forEach(a=>{
+    const r=document.createElement('div'); r.className='row';
+    r.innerHTML=`<div class="lab">${a.name}</div>
+      <div class="track"><div class="fill" style="width:0;background:${a.color}"></div></div>
+      <div class="pc">${ax[a.key]}%</div>`;
+    el.appendChild(r);
+    setTimeout(()=>{r.querySelector('.fill').style.transition='width .9s ease';
+      r.querySelector('.fill').style.width=ax[a.key]+'%';},120);
+  });
+}
+function drawRadar(ax,color){
+  const cx=110,cy=100,R=72,N=6;
+  const pt=(i,v)=>{const ang=-Math.PI/2+i*2*Math.PI/N;return[cx+R*v*Math.cos(ang),cy+R*v*Math.sin(ang)];};
+  let s="";
+  [0.25,0.5,0.75,1].forEach(g=>{
+    let p=""; for(let i=0;i<N;i++){const[x,y]=pt(i,g);p+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)+" ";}
+    s+=`<path d="${p}Z" fill="none" stroke="#E2E7EF" stroke-width="1"/>`;
+  });
+  for(let i=0;i<N;i++){const[x,y]=pt(i,1);s+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#E2E7EF"/>`;}
+  let dp=""; AXES.forEach((a,i)=>{const[x,y]=pt(i,ax[a.key]/100);dp+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)+" ";});
+  s+=`<path d="${dp}Z" fill="${color}33" stroke="${color}" stroke-width="2.5"/>`;
+  AXES.forEach((a,i)=>{const[x,y]=pt(i,ax[a.key]/100);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${color}"/>`;});
+  document.getElementById('radar').innerHTML=s;
+}
+function sendLead(){
+  const d=window._diag||{}; const name=f_name.value||"（未入力）",co=f_company.value||"（未入力）",em=f_email.value||"（未入力）";
+  // ★自社DBへ連絡先付きで記録
+  saveRecord('lead',{name:f_name.value||"",company:f_company.value||"",email:f_email.value||""});
+  let axl=""; AXES.forEach(a=>{axl+=`  ${a.name}: ${d.axpct?d.axpct[a.key]:""}%\n`;});
+  const body=`AI適性診断 結果フィードバック希望\n\n■診断結果\n タイプ: ${d.type||""}\n 総合スコア: ${d.pct||""}%\n 軸別:\n${axl}\n■ご連絡先\n お名前: ${name}\n 会社・部署: ${co}\n メール: ${em}\n\n上記内容で、個別フィードバックとAI活用ロードマップを希望します。`;
+  location.href=`mailto:info@futurebright.co.jp?subject=${encodeURIComponent('【AI適性診断】個別フィードバック希望')}&body=${encodeURIComponent(body)}`;
+}
+</script>
+</body>
+</html>
